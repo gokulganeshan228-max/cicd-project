@@ -43,35 +43,43 @@ pipeline {
                 }
             }
         }
+        stage('Test SSH Connection') {
+    steps {
+        sshagent(credentials: ['ubuntu']) {
+            sh '''
+                ssh -o StrictHostKeyChecking=no \
+                ubuntu@3.7.65.157 \
+                "echo SSH Connection Successful"
+            '''
+        }
+    }
+}
 
         stage('Deploy to AWS EC2') {
-            steps {
-                sshagent(credentials: ['ec2-ssh-key']) {
-                    sh '''
-                    ssh -o StrictHostKeyChecking=accept-new \
-                    ubuntu@13.127.102.155"
+    steps {
+        sshagent(credentials: ['ubuntu']) {
+            sh '''
+                ssh -o StrictHostKeyChecking=no ubuntu@ "
                     sudo docker pull $IMAGE_NAME:latest &&
                     sudo docker stop myapp || true
                     sudo docker rm myapp || true
                     sudo docker run -d \
-                    --name myapp \
-                    --restart unless-stopped \
-                    -p 80:80 \
-                    $IMAGE_NAME:latest
-                    "
-                    '''
-                }
-            }
+                        --name myapp \
+                        --restart unless-stopped \
+                        -p 80:80 \
+                        $IMAGE_NAME:latest
+                "
+            '''
         }
     }
+}
 
-    post {
-        success {
-            echo 'Application deployed successfully!'
-        }
+post {
+    success {
+        echo 'Application deployed successfully!'
+    }
 
-        failure {
-            echo 'Pipeline failed. Check Jenkins logs.'
-        }
+    failure {
+        echo 'Pipeline failed. Check Jenkins logs.'
     }
 }
